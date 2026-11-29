@@ -63,7 +63,22 @@ assets/fontawesome/       # Font Awesome Free (vendored, self-hosted — see its
 tests/changelogs.test.js  # node:test unit tests for changelogs.js
 tests/releases.test.js    # node:test unit tests for releases.js
 tests/versions.test.js    # node:test unit tests for versions.js
-.github/workflows/ci.yml  # runs `node --test` and html-validate on every push/PR
+.github/workflows/ci.yml  # runs the Node and Python tests, the generated-file checks and html-validate on every push/PR
+
+sitemap/index.html        # /sitemap: every public page in groups, as cards (generated)
+sitemap.xml               # sitemaps.org sitemap with absolute URLs (generated)
+robots.txt                # the live site's: allow all + Sitemap line (generated)
+site.webmanifest          # web app manifest: name, colours, 192/512/maskable icons
+apple-touch-icon.png      # 180px home-screen icon on the dark background (generated)
+assets/icon-512.png       # source of the icon set; icon-32/192/maskable-512.png are generated
+
+scripts/build-discord-embeds.py # writes the Discord link-preview embed into each page's <head>
+scripts/build-sitemap.py  # PAGES list -> sitemap.xml, sitemap/index.html, robots.txt
+scripts/build-head-icons.py # writes the five icon tags (with ?v=<version>) into every page's <head>
+scripts/make-icons.php    # builds favicon.ico, apple-touch-icon.png and the PNG icons from icon-512.png
+tests/test_environments.py # live robots/no noindex; local copy: pages, sitemap, icons, noindex
+.github/workflows/pages.yml # deploys main to GitHub Pages
+.htmlvalidate.json        # html-validate config (allows the Discord embed id)
 
 dev-config.js             # written by dev-server.py at startup — gitignored, never deployed
 dev-server.py             # local dev server shared by dev-server.sh/.bat (see Local preview below)
@@ -78,12 +93,19 @@ commit.sh / commit.bat    # commit + tag a release, reading the version from VER
 ## Local preview
 
 See [/guides/developer](https://ts4rls.stuxie.dev/guides/developer) to run
-the site locally.
+the site locally: `./dev-server.sh` (or `dev-server.bat`), with `--no-dev-mode`
+to fetch content from GitHub like production and `--lan` to open it from a
+phone or another device on your network. A local copy is never indexed: it
+sends `noindex, nofollow` on every response and its `robots.txt` has no
+sitemap.
 
 ## Deploying
 
-GitHub Pages is configured to serve from this repo's root on `main` — just
-push. The `CNAME` file points the custom domain at GitHub Pages; don't
+GitHub Pages deploys `main` (`.github/workflows/pages.yml`), which only
+changes through pull requests: work and releases happen on `test`, which goes
+to `staging` and then `main` (see
+[CONTRIBUTING.md](CONTRIBUTING.md#branches-and-going-live)). `staging` has no
+hosted copy of its own. The `CNAME` file points the custom domain at GitHub Pages; don't
 remove it unless the domain setup is changing too. See
 [/guides/install](https://ts4rls.stuxie.dev/guides/install) for
 self-hosting elsewhere.
@@ -98,7 +120,15 @@ required:
 
 ```
 node --test
+python -m unittest discover -s tests -p "test_*.py"
+bash tests/version.sh
 ```
+
+The Python tests check the icon files and tags, the sitemap (page and XML,
+from the one `PAGES` list), and each environment: the committed (live)
+`robots.txt` advertises the sitemap with no noindex on any listed page, while
+a local copy served by `dev-server.py` answers every page with
+`noindex, nofollow` and a `robots.txt` without a sitemap.
 
 CI (`.github/workflows/ci.yml`) runs these tests and validates the
 top-level HTML pages with [html-validate](https://html-validate.org/) on
@@ -106,7 +136,7 @@ every push and pull request.
 
 ## Versioning
 
-This project uses [Date Versioning](https://datevers.ing): each release is numbered by its UTC release date as `YY.MM.DD` (for example `26.10.23`), with `-1`, `-2`… for later releases the same day. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+This project is past its first stable release and uses [Date Versioning](https://datevers.ing): each release is numbered by its UTC release date as `YY.MM.DD` (for example `26.10.23`), with `-1`, `-2`… for later releases the same day. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## License
 

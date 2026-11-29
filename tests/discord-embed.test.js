@@ -17,6 +17,7 @@ function htmlFiles(dir, out) {
 }
 const pages = htmlFiles(ROOT, []).map((f) => ({ rel: path.relative(ROOT, f).split(path.sep).join("/"), src: fs.readFileSync(f, "utf8") }))
   .filter((p) => p.src.includes("<head"));
+const VERSION = fs.readFileSync(path.join(ROOT, "VERSION.md"), "utf8").trim();
 const NO_EMBED = new Set(["404.html", "changelog.html"]);
 const ALLOWED = new Set([1, 2, 9, 10, 11, 12, 14, 17]);
 const BUTTON_KEYS = new Set(["id", "type", "url", "style", "label", "emoji", "disabled"]);
@@ -43,10 +44,13 @@ test("pages found", () => assert.ok(pages.length >= 20));
 
 for (const p of pages) {
   test(p.rel + " favicon tags", () => {
-    for (const t of ['<link rel="icon" href="/favicon.ico" sizes="48x48">',
-      '<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">',
-      '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
-      '<link rel="manifest" href="/site.webmanifest">']) assert.ok(p.src.includes(t), t);
+    const head = p.src.slice(0, p.src.indexOf("</head>"));
+    for (const t of [`<link rel="icon" href="/favicon.ico?v=${VERSION}" sizes="48x48">`,
+      `<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png?v=${VERSION}">`,
+      `<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=${VERSION}">`,
+      `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=${VERSION}">`,
+      `<link rel="manifest" href="/site.webmanifest?v=${VERSION}">`]) assert.ok(head.includes(t), t);
+    assert.equal((head.match(/<link rel="(?:icon|apple-touch-icon|manifest)"/g) || []).length, 5);
   });
   test(p.rel + " discord embed", () => {
     const m = p.src.match(/<script id="discord:component-embed" type="application\/json">(.*?)<\/script>/s);
@@ -66,7 +70,7 @@ for (const p of pages) {
 test("site.webmanifest is complete", () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, "site.webmanifest"), "utf8"));
   assert.equal(m.start_url, "/");
-  assert.equal(m.display, "browser");
+  assert.equal(m.display, "standalone");
   assert.ok(m.icons.some((i) => i.sizes === "192x192"));
   assert.ok(m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
 });
